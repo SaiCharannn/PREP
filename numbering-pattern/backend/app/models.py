@@ -46,11 +46,13 @@ class NumPatSeq(Base):
 class NumPatGenLog(Base):
     __tablename__ = "num_pat_gen_log"
 
-    id               = Column(Integer, primary_key=True, autoincrement=True)
+    id               = Column(Integer,     primary_key=True, autoincrement=True)
     institution_id   = Column(String(20))
     num_pat_id       = Column(String(30))
     generated_number = Column(String(100))
     period_key       = Column(String(20))
     sequence_number  = Column(BigInteger)
+    generated_by     = Column(String(100))
+    branch           = Column(String(50))   # store branch if used
+    product          = Column(String(50))   # store product if used
     generated_at     = Column(TIMESTAMP, default=func.now())
-    generated_by     = Column(String(100))   # email of the user

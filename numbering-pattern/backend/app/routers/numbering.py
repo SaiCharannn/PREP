@@ -58,13 +58,14 @@ def get_next_sequence(
     return seq.last_number
 
 
+# ── Generate Number ───────────────────────────────────────────
 @router.get("/next/")
 def generate_number(
     institution_id: str,
-    pattern_id: str,
-    branch: str = None,
-    product: str = None,
-    generated_by: str = None,    # ← pass user email from frontend
+    pattern_id:     str,
+    branch:         str = None,
+    product:        str = None,
+    generated_by:   str = None,
     db: Session = Depends(get_db)
 ):
     # 1. Fetch pattern
@@ -92,7 +93,7 @@ def generate_number(
             detail=f"No tokens configured for pattern '{pattern_id}'"
         )
 
-    # 3. Build number
+    # 3. Build number token by token
     now        = datetime.now()
     result     = ""
     seq_num    = None
@@ -136,7 +137,7 @@ def generate_number(
                 raise HTTPException(status_code=400, detail="This pattern needs 'product' query param")
             result += product
 
-    # 4. Save to generation log ← NEW
+    # 4. Save to generation log
     log = NumPatGenLog(
         institution_id   = institution_id,
         num_pat_id       = pattern_id,
@@ -144,26 +145,27 @@ def generate_number(
         period_key       = period_key or "GLOBAL",
         sequence_number  = seq_num,
         generated_by     = generated_by or "system",
+        branch           = branch,
+        product          = product,
     )
     db.add(log)
-
-    # 5. Commit everything together
     db.commit()
 
     return {
         "generated_number": result,
         "sequence_number":  seq_num,
-        "period_key":       period_key,
+        "period_key":       period_key or "GLOBAL",
     }
 
 
-# ── Generation Log APIs ──────────────────────────────────────
-
+# ── Generation Log API ────────────────────────────────────────
 @router.get("/log/")
 def get_generation_log(
     institution_id: str,
-    pattern_id: str = None,
-    limit: int = 50,
+    pattern_id:     str = None,
+    period_key:     str = None,
+    generated_by:   str = None,
+    limit:          int = 100,
     db: Session = Depends(get_db)
 ):
     query = db.query(NumPatGenLog).filter(
@@ -171,17 +173,24 @@ def get_generation_log(
     )
     if pattern_id:
         query = query.filter(NumPatGenLog.num_pat_id == pattern_id)
+    if period_key:
+        query = query.filter(NumPatGenLog.period_key == period_key)
+    if generated_by:
+        query = query.filter(NumPatGenLog.generated_by == generated_by)
 
     logs = query.order_by(NumPatGenLog.id.desc()).limit(limit).all()
 
     return [
         {
             "id":               l.id,
+            "institution_id":   l.institution_id,
             "num_pat_id":       l.num_pat_id,
             "generated_number": l.generated_number,
             "period_key":       l.period_key,
             "sequence_number":  l.sequence_number,
             "generated_by":     l.generated_by,
+            "branch":           l.branch,
+            "product":          l.product,
             "generated_at":     l.generated_at.strftime("%Y-%m-%d %H:%M:%S") if l.generated_at else None,
         }
         for l in logs

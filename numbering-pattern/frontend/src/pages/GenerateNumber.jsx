@@ -2,20 +2,17 @@ import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { api } from '../api'
 
-
 export default function GenerateNumber({ institutionId }) {
-  const [patterns,   setPatterns]   = useState([])
-  const [patternId,  setPatternId]  = useState('')
-  const [branch,     setBranch]     = useState('')
-  const [product,    setProduct]    = useState('')
-  const [result,     setResult]     = useState(null)
-  const [history,    setHistory]    = useState([])
-  const [generating, setGenerating] = useState(false)
-  const [loading,    setLoading]    = useState(true)
+  const [patterns,    setPatterns]    = useState([])
+  const [patternId,   setPatternId]   = useState('')
+  const [branch,      setBranch]      = useState('')
+  const [product,     setProduct]     = useState('')
+  const [result,      setResult]      = useState(null)
+  const [history,     setHistory]     = useState([])
+  const [generating,  setGenerating]  = useState(false)
+  const [loading,     setLoading]     = useState(true)
   const [histLoading, setHistLoading] = useState(false)
-  
 
-  
   useEffect(() => {
     api.listPatterns(institutionId)
       .then(data => {
@@ -27,7 +24,6 @@ export default function GenerateNumber({ institutionId }) {
       .finally(() => setLoading(false))
   }, [institutionId])
 
-  // Load history from DB on mount
   useEffect(() => {
     if (institutionId) loadHistory()
   }, [institutionId])
@@ -35,7 +31,7 @@ export default function GenerateNumber({ institutionId }) {
   async function loadHistory() {
     setHistLoading(true)
     try {
-      const data = await api.getGenerationLog(institutionId, null, 50)
+      const data = await api.getGenerationLog(institutionId, null, null, null, 50)
       setHistory(data)
     } catch (e) {
       console.error('History load failed:', e.message)
@@ -53,12 +49,11 @@ export default function GenerateNumber({ institutionId }) {
       const data = await api.generateNumber(
         institutionId,
         patternId,
-        branch   || null,
-        product  || null,
-        user?.email || 'system'
+        branch  || null,
+        product || null,
+        'system'
       )
       setResult(data.generated_number)
-      // Reload history from DB so the new row appears
       await loadHistory()
       toast.success('Number generated!')
     } catch (e) {
@@ -73,7 +68,7 @@ export default function GenerateNumber({ institutionId }) {
     toast.success('Copied!')
   }
 
-  async function clearHistory() {
+  function clearHistory() {
     if (!confirm('Clear history view? This does not delete records from the database.')) return
     setHistory([])
   }
@@ -85,62 +80,53 @@ export default function GenerateNumber({ institutionId }) {
       <div className="page-header">
         <div>
           <div className="page-title">Generate Number</div>
-          <div className="page-subtitle">
-            Pick a pattern and generate your next number
-          </div>
+          <div className="page-subtitle">Pick a pattern and generate your next number</div>
         </div>
       </div>
 
       <div className="page-body" style={{ maxWidth: 760 }}>
 
-        {/* ── Config form ───────────────────────────────── */}
+        {/* Config */}
         <div className="card" style={{ marginBottom: 20 }}>
           <div className="card-header">
             <div className="card-title">Configuration</div>
-            {user && (
-              <span style={{ fontSize: 11, color: 'var(--text3)' }}>
-                Logged as <span className="mono">{user.email}</span>
-              </span>
-            )}
+            <span style={{ fontSize: 11, color: 'var(--text3)' }}>
+              Institution: <span className="mono">{institutionId}</span>
+            </span>
           </div>
           <div className="card-body">
             <form onSubmit={handleGenerate}>
-              <div className="form-grid" style={{ marginBottom: 18 }}>
 
-                {/* Pattern picker */}
-                <div className="form-group form-full">
-                  <label className="form-label">Pattern *</label>
-                  {loading ? (
-                    <div className="loading-center" style={{ padding: 16 }}>
-                      <span className="spinner" /> Loading patterns…
-                    </div>
-                  ) : patterns.length === 0 ? (
-                    <div style={{
-                      color: 'var(--red)',
-                      fontSize: 13,
-                      padding: '10px 14px',
-                      background: 'var(--red-dim)',
-                      borderRadius: 8,
-                      border: '1px solid rgba(239,68,68,0.2)',
-                    }}>
-                      No active patterns found. Create one first.
-                    </div>
-                  ) : (
-                    <select
-                      className="form-select"
-                      value={patternId}
-                      onChange={e => setPatternId(e.target.value)}
-                    >
-                      {patterns.map(p => (
-                        <option key={p.num_pat_id} value={p.num_pat_id}>
-                          {p.num_pat_id} — {p.pattern_name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
+              <div className="form-group" style={{ marginBottom: 14 }}>
+                <label className="form-label">Pattern *</label>
+                {loading ? (
+                  <div className="loading-center" style={{ padding: 12 }}>
+                    <span className="spinner" /> Loading patterns…
+                  </div>
+                ) : patterns.length === 0 ? (
+                  <div style={{
+                    color: 'var(--red)', fontSize: 13, padding: '10px 14px',
+                    background: 'var(--red-dim)', borderRadius: 8,
+                    border: '1px solid rgba(239,68,68,0.2)',
+                  }}>
+                    No active patterns found. Create one first.
+                  </div>
+                ) : (
+                  <select
+                    className="form-select"
+                    value={patternId}
+                    onChange={e => setPatternId(e.target.value)}
+                  >
+                    {patterns.map(p => (
+                      <option key={p.num_pat_id} value={p.num_pat_id}>
+                        {p.num_pat_id} — {p.pattern_name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
 
-                {/* Branch */}
+              <div className="form-grid" style={{ marginBottom: 14 }}>
                 <div className="form-group">
                   <label className="form-label">
                     Branch{' '}
@@ -158,7 +144,6 @@ export default function GenerateNumber({ institutionId }) {
                   <div className="form-hint">Required only if pattern uses BRANCH token</div>
                 </div>
 
-                {/* Product */}
                 <div className="form-group">
                   <label className="form-label">
                     Product{' '}
@@ -177,19 +162,12 @@ export default function GenerateNumber({ institutionId }) {
                 </div>
               </div>
 
-              {/* Pattern info strip */}
               {selectedPattern && (
                 <div style={{
-                  background: 'var(--bg)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 8,
-                  padding: '10px 16px',
-                  display: 'flex',
-                  gap: 24,
-                  flexWrap: 'wrap',
-                  marginBottom: 18,
-                  fontSize: 12,
-                  alignItems: 'center',
+                  background: 'var(--bg)', border: '1px solid var(--border)',
+                  borderRadius: 8, padding: '10px 14px', display: 'flex',
+                  gap: 20, flexWrap: 'wrap', marginBottom: 14,
+                  fontSize: 12, alignItems: 'center',
                 }}>
                   <div>
                     <span style={{ color: 'var(--text3)' }}>Pattern: </span>
@@ -227,66 +205,46 @@ export default function GenerateNumber({ institutionId }) {
           </div>
         </div>
 
-        {/* ── Result ───────────────────────────────────── */}
+        {/* Result */}
         {result && (
-          <div className="generated-output">
+          <div className="generated-output" style={{ marginBottom: 20 }}>
             <div className="generated-label">Generated Number</div>
             <div className="generated-number">{result}</div>
-            <div style={{ marginTop: 16, display: 'flex', gap: 10, justifyContent: 'center' }}>
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={() => copyToClipboard(result)}
-              >
+            <div style={{ marginTop: 14, display: 'flex', gap: 10, justifyContent: 'center' }}>
+              <button className="btn btn-ghost btn-sm" onClick={() => copyToClipboard(result)}>
                 📋 Copy
               </button>
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={() => setResult(null)}
-              >
+              <button className="btn btn-ghost btn-sm" onClick={() => setResult(null)}>
                 ✕ Dismiss
               </button>
             </div>
           </div>
         )}
 
-        {/* ── Generation Log from DB ────────────────────── */}
-        <div className="card" style={{ marginTop: 20 }}>
+        {/* Log */}
+        <div className="card">
           <div className="card-header">
-            <div className="card-title">
-              Generation Log
-              <span style={{
-                marginLeft: 8,
-                fontSize: 11,
-                color: 'var(--text3)',
-                fontWeight: 400,
-              }}>
+            <div>
+              <span className="card-title">Generation Log</span>
+              <span style={{ fontSize: 11, color: 'var(--text3)', marginLeft: 8, fontWeight: 400 }}>
                 — saved in database
               </span>
             </div>
             <div className="actions">
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={loadHistory}
-                disabled={histLoading}
-              >
+              <button className="btn btn-ghost btn-sm" onClick={loadHistory} disabled={histLoading}>
                 {histLoading
                   ? <span className="spinner" style={{ width: 12, height: 12 }} />
                   : '↻ Refresh'
                 }
               </button>
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={clearHistory}
-              >
+              <button className="btn btn-ghost btn-sm" onClick={clearHistory}>
                 Clear view
               </button>
             </div>
           </div>
 
           {histLoading ? (
-            <div className="loading-center">
-              <span className="spinner" /> Loading log…
-            </div>
+            <div className="loading-center"><span className="spinner" /> Loading log…</div>
           ) : history.length === 0 ? (
             <div className="empty-state">
               <div className="empty-icon">📋</div>
@@ -303,44 +261,32 @@ export default function GenerateNumber({ institutionId }) {
                     <th>Pattern</th>
                     <th>Period</th>
                     <th>Sequence</th>
-                    <th>Generated By</th>
                     <th>Date &amp; Time</th>
                     <th></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {history.map((h) => (
+                  {history.map(h => (
                     <tr key={h.id}>
-                      <td style={{ color: 'var(--text3)', fontSize: 12 }}>
-                        {h.id}
-                      </td>
+                      <td style={{ color: 'var(--text3)', fontSize: 12 }}>{h.id}</td>
                       <td>
-                        <span className="mono" style={{ fontSize: 15, color: 'var(--green)' }}>
+                        <span className="mono" style={{ fontSize: 14, color: 'var(--green)' }}>
                           {h.generated_number}
                         </span>
                       </td>
-                      <td>
-                        <span className="mono">{h.num_pat_id}</span>
-                      </td>
-                      <td>
-                        <span className="badge badge-blue">{h.period_key}</span>
-                      </td>
+                      <td><span className="mono">{h.num_pat_id}</span></td>
+                      <td><span className="badge badge-blue">{h.period_key}</span></td>
                       <td>
                         <span className="mono" style={{ color: 'var(--accent)' }}>
                           #{h.sequence_number}
                         </span>
                       </td>
-                      <td style={{ color: 'var(--text2)', fontSize: 12 }}>
-                        {h.generated_by}
-                      </td>
-                      <td style={{ color: 'var(--text3)', fontSize: 12 }}>
-                        {h.generated_at}
-                      </td>
+                      <td style={{ color: 'var(--text3)', fontSize: 12 }}>{h.generated_at}</td>
                       <td>
                         <button
                           className="btn-icon"
-                          onClick={() => copyToClipboard(h.generated_number)}
                           title="Copy"
+                          onClick={() => copyToClipboard(h.generated_number)}
                         >
                           📋
                         </button>
@@ -352,6 +298,7 @@ export default function GenerateNumber({ institutionId }) {
             </div>
           )}
         </div>
+
       </div>
     </>
   )
