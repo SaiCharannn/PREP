@@ -17,7 +17,7 @@ async function request(method, path, body = null) {
   return data
 }
 
-// ── Pattern Master ────────────────────────────────────────────────
+// ── Pattern Master ───
 export const api = {
   // List all patterns for an institution
   listPatterns: (institution_id) =>
@@ -39,7 +39,7 @@ export const api = {
   deletePattern: (num_pat_id) =>
     request('DELETE', `/patterns/${num_pat_id}/`),
 
-  // ── Tokens ───────────────────────────────────────────────────────
+  // ── Tokens
   // List tokens of a pattern
   listTokens: (num_pat_id) =>
     request('GET', `/patterns/${num_pat_id}/tokens/`),
@@ -56,21 +56,20 @@ export const api = {
   deleteToken: (token_id) =>
     request('DELETE', `/tokens/${token_id}`),
 
-  // ── Number Engine ─────────────────────────────────────────────────
-  // Generate next number — passes user email for audit log
-  generateNumber: (institution_id, pattern_id, branch = null, product = null, generated_by = null) => {
-    let url = `/numbering/next/?institution_id=${institution_id}&pattern_id=${pattern_id}`
-    if (branch)       url += `&branch=${encodeURIComponent(branch)}`
-    if (product)      url += `&product=${encodeURIComponent(product)}`
-    if (generated_by) url += `&generated_by=${encodeURIComponent(generated_by)}`
-    return request('GET', url)
-  },
+// ── Number Engine
+generateNumber: (institution_id, pattern_id, branch = null, product = null, generated_by = null) => {
+  let url = `/numbering/next/?institution_id=${institution_id}&pattern_id=${pattern_id}`
+  if (branch)       url += `&branch=${encodeURIComponent(branch)}`
+  if (product)      url += `&product=${encodeURIComponent(product)}`
+  if (generated_by) url += `&generated_by=${encodeURIComponent(generated_by)}`
+  return request('GET', url)
+},
 
-  // ── Generation Log ────────────────────────────────────────────────
-  // Get all generated numbers for an institution (optionally filter by pattern)
-  getGenerationLog: (institution_id, pattern_id = null, limit = 50) => {
-    let url = `/numbering/log/?institution_id=${institution_id}&limit=${limit}`
-    if (pattern_id) url += `&pattern_id=${pattern_id}`
-    return request('GET', url)
-  },
+getGenerationLog: (institution_id, pattern_id = null, period_key = null, generated_by = null, limit = 100) => {
+  let url = `/numbering/log/?institution_id=${institution_id}&limit=${limit}`
+  if (pattern_id)   url += `&pattern_id=${pattern_id}`
+  if (period_key)   url += `&period_key=${period_key}`
+  if (generated_by) url += `&generated_by=${encodeURIComponent(generated_by)}`
+  return request('GET', url)
+},
 }
